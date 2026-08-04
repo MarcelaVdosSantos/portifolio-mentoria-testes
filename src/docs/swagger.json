@@ -1,0 +1,407 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "English Progress API",
+    "version": "1.0.0",
+    "description": "API REST para acompanhamento da progressão do aluno no estudo de língua inglesa."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor local"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string", "format": "email" }
+        },
+        "required": ["email"]
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string" }
+        }
+      },
+      "Student": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Pillar": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "studentId": { "type": "string" },
+          "name": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "studentId": { "type": "string" },
+          "pillarId": { "type": "string" },
+          "name": { "type": "string" },
+          "startDate": { "type": "string", "format": "date" },
+          "endDate": { "type": "string", "format": "date" },
+          "status": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "studentId": { "type": "string" },
+          "goalId": { "type": "string" },
+          "name": { "type": "string" },
+          "startDate": { "type": "string", "format": "date" },
+          "endDate": { "type": "string", "format": "date" },
+          "status": { "type": "string" },
+          "order": { "type": "integer" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Action": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "studentId": { "type": "string" },
+          "itemId": { "type": "string" },
+          "description": { "type": "string" },
+          "status": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProgressResponse": {
+        "type": "object",
+        "properties": {
+          "student": { "$ref": "#/components/schemas/Student" },
+          "pillars": { "type": "array", "items": { "$ref": "#/components/schemas/Pillar" } },
+          "goals": { "type": "array", "items": { "$ref": "#/components/schemas/Goal" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "actions": { "type": "array", "items": { "$ref": "#/components/schemas/Action" } },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "itemsProgress": { "type": "integer" },
+              "goalsProgress": { "type": "integer" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [{ "BearerAuth": [] }],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "Fazer login ou registrar usuário",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token JWT de autenticação",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LoginResponse" }
+              }
+            }
+          },
+          "400": { "description": "Requisição inválida" },
+          "500": { "description": "Erro interno" }
+        }
+      }
+    },
+    "/students": {
+      "post": {
+        "summary": "Cadastrar aluno",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "email": { "type": "string", "format": "email" }
+                },
+                "required": ["name", "email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aluno criado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Student" }
+              }
+            }
+          },
+          "400": { "description": "Requisição inválida" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/students/{id}": {
+      "get": {
+        "summary": "Buscar aluno por id",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aluno encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Student" } } }
+          },
+          "404": { "description": "Aluno não encontrado" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/students/{id}/progress": {
+      "get": {
+        "summary": "Consultar progresso do aluno",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progresso do aluno",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProgressResponse" } } }
+          },
+          "404": { "description": "Aluno não encontrado" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/pillars": {
+      "post": {
+        "summary": "Cadastrar pilar de aprendizado",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentId": { "type": "string" },
+                  "name": { "type": "string" }
+                },
+                "required": ["studentId", "name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pilar criado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pillar" } } }
+          },
+          "400": { "description": "Requisição inválida" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/pillars/{studentId}": {
+      "get": {
+        "summary": "Listar pilares do aluno",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de pilares",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Pillar" } } } }
+          },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/goals": {
+      "post": {
+        "summary": "Cadastrar meta de aprendizado",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentId": { "type": "string" },
+                  "pillarId": { "type": "string" },
+                  "name": { "type": "string" },
+                  "startDate": { "type": "string", "format": "date" },
+                  "endDate": { "type": "string", "format": "date" },
+                  "status": { "type": "string" }
+                },
+                "required": ["studentId", "pillarId", "name", "startDate", "endDate"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Meta criada",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Goal" } } }
+          },
+          "400": { "description": "Requisição inválida" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/goals/{studentId}": {
+      "get": {
+        "summary": "Listar metas do aluno",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de metas",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Goal" } } } }
+          },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/items": {
+      "post": {
+        "summary": "Cadastrar item de meta",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentId": { "type": "string" },
+                  "goalId": { "type": "string" },
+                  "name": { "type": "string" },
+                  "startDate": { "type": "string", "format": "date" },
+                  "endDate": { "type": "string", "format": "date" },
+                  "status": { "type": "string" }
+                },
+                "required": ["studentId", "goalId", "name", "startDate", "endDate"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item criado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Item" } } }
+          },
+          "400": { "description": "Requisição inválida" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/items/{goalId}": {
+      "get": {
+        "summary": "Listar itens de uma meta",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "goalId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de itens",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } } } }
+          },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/actions": {
+      "post": {
+        "summary": "Cadastrar ação diária",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studentId": { "type": "string" },
+                  "itemId": { "type": "string" },
+                  "description": { "type": "string" },
+                  "status": { "type": "string" }
+                },
+                "required": ["studentId", "itemId", "description"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ação criada",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Action" } } }
+          },
+          "400": { "description": "Requisição inválida" },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    },
+    "/actions/{itemId}": {
+      "get": {
+        "summary": "Listar ações de um item",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de ações",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Action" } } } }
+          },
+          "401": { "description": "Não autorizado" }
+        }
+      }
+    }
+  }
+}
